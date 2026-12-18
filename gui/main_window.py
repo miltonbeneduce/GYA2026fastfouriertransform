@@ -20,6 +20,7 @@ class MainWindow(QMainWindow):
         ("Noise reduction", "gui.noise_reduction_tab", "NoiseReductionTab"),
         ("FFT analysis", "gui.fft_analysis_tab", "FftAnalysisTab"),
         ("Layer comparison", "gui.layer_comparison_tab", "LayerComparisonTab"),
+        ("Harmonic comparison", "gui.harmonic_comparison_tab", "HarmonicComparisonTab"),
     )
 
     def __init__(self) -> None:

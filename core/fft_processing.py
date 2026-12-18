@@ -24,6 +24,7 @@ def calculate_fft(
 	sample_rate: int,
 	*,
 	max_frequency: float = 5000.0,
+	zero_padding: int = 1,
 ) -> FftResult:
 	"""Calculate a one-sided, Hann-windowed amplitude spectrum.
 
@@ -31,6 +32,12 @@ def calculate_fft(
 	frequency range relevant to the project's tone comparisons. Amplitudes are
 	relative to the window-corrected signal and the strongest visible peak, so
 	the maximum value is 0 dB.
+
+	``zero_padding`` appends zeros after the windowed signal so the FFT length
+	is ``zero_padding`` times the signal length. This does not improve the
+	true frequency resolution, but it samples the spectrum on a finer grid,
+	which makes peak positions easier to measure. The default 1 means no
+	padding (the FFT tab's original behaviour).
 	"""
 	samples = np.asarray(signal, dtype=np.float64)
 	if samples.ndim != 1 or samples.size < 2:
@@ -39,11 +46,14 @@ def calculate_fft(
 		raise ValueError("Sample rate must be positive.")
 	if max_frequency <= 0:
 		raise ValueError("Maximum frequency must be positive.")
+	if int(zero_padding) != zero_padding or zero_padding < 1:
+		raise ValueError("Zero padding must be a whole number of at least 1.")
 
+	fft_size = samples.size * int(zero_padding)
 	window = np.hanning(samples.size)
 	windowed_signal = samples * window
-	spectrum = np.abs(np.fft.rfft(windowed_signal))
-	frequencies = np.fft.rfftfreq(samples.size, d=1.0 / sample_rate)
+	spectrum = np.abs(np.fft.rfft(windowed_signal, n=fft_size))
+	frequencies = np.fft.rfftfreq(fft_size, d=1.0 / sample_rate)
 
 	# Correct for the window's coherent gain and convert the one-sided spectrum
 	# to amplitude. DC and Nyquist bins must not be doubled.

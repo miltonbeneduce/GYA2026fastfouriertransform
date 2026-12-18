@@ -19,13 +19,15 @@ import numpy as np
 import sounddevice as sd
 import soundfile as sf
 
+# The note helpers live in core.notes (no sounddevice import) and are
+# re-exported here, so rec.midi_to_name etc. keep working.
+from core.notes import NOTE_NAMES, midi_to_name, name_to_midi  # noqa: F401
+
 SAMPLE_RATE = 48000
 BLOCK_SIZE = 480            # 10 ms at 48 kHz
 PREBUFFER_SECONDS = 0.2     # Audio kept from before the attack is detected
 STOP_HYSTERESIS_DB = 6.0    # "Silence" means level below threshold minus this
 DB_FLOOR = -100.0
-
-NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # Standard guitar tuning from the low E string (string 6) to the high E string (string 1).
 GUITAR_STANDARD_TUNING = [(6, "E", 40), (5, "A", 45), (4, "D", 50), (3, "G", 55), (2, "B", 59), (1, "E", 64)]
@@ -42,27 +44,6 @@ class NoteItem:
     midi: int
     display: str   # Large text shown to the player
     filename: str  # File name without directory
-
-
-def midi_to_name(midi: int) -> str:
-    """60 -> 'C4', 69 -> 'A4', 21 -> 'A0'."""
-    return f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
-
-
-def name_to_midi(name: str) -> int:
-    """'C4' -> 60, 'A#3' -> 58, 'Bb3' -> 58. Raises ValueError for invalid names."""
-    match = re.fullmatch(r"\s*([A-Ga-g])([#b]?)(-?\d+)\s*", name)
-    if not match:
-        raise ValueError(f"Invalid note name: {name!r}")
-    letter, accidental, octave = match.groups()
-    midi = NOTE_NAMES.index(letter.upper()) + (int(octave) + 1) * 12
-    if accidental == "#":
-        midi += 1
-    elif accidental == "b":
-        midi -= 1
-    if not 0 <= midi <= 127:
-        raise ValueError(f"The note {name!r} is outside the MIDI range")
-    return midi
 
 
 def safe_prefix(name: str) -> str:
